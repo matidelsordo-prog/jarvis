@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>J.A.R.V.I.S.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+:root{--c:#37b6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:#dff4ff}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#020a14;z-index:99;text-align:center;padding:20px}
+#start button{background:transparent;border:2px solid var(--c);color:var(--c);padding:14px 34px;font-size:18px;border-radius:40px;cursor:pointer;letter-spacing:3px}
+#start small{opacity:.7;max-width:460px;line-height:1.5}
+#orb{position:fixed;left:0;top:0;width:170px;height:170px;border-radius:50%;display:none;z-index:5;
+ border:4px solid var(--c);box-shadow:0 0 30px var(--c),inset 0 0 30px var(--c);background:radial-gradient(circle,#37b6ff33,#0a2a4a22 70%);
+ align-items:center;justify-content:center;font-size:11px;letter-spacing:4px;color:var(--c)}
+#orb span{position:relative;z-index:2;text-shadow:0 0 8px var(--c)}
+.rg{position:absolute;border-radius:50%;pointer-events:none}
+.r1{inset:-14%;border:3px solid transparent;border-top-color:var(--c);border-bottom-color:var(--c);animation:sp 3s linear infinite;filter:drop-shadow(0 0 6px var(--c))}
+.r2{inset:-4%;border:2px dotted #9fe0ff;animation:sp 9s linear infinite reverse}
+.r3{inset:8%;background:conic-gradient(var(--c) 0 20%,transparent 20% 33%,var(--c) 33% 58%,transparent 58% 70%,var(--c) 70% 90%,transparent 90%);-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%,#000 74%,transparent 75%);mask:radial-gradient(circle,transparent 66%,#000 67%,#000 74%,transparent 75%);animation:sp 5s linear infinite}
+.r4{inset:20%;background:repeating-conic-gradient(var(--c) 0 3deg,transparent 3deg 12deg);-webkit-mask:radial-gradient(circle,transparent 70%,#000 71%,#000 80%,transparent 81%);mask:radial-gradient(circle,transparent 70%,#000 71%,#000 80%,transparent 81%);animation:sp 14s linear infinite reverse}
+.r5{inset:32%;border:2px solid #9fe0ff;border-left-color:transparent;border-right-color:transparent;animation:sp 2s linear infinite reverse}
+#orb.talk{animation:pl .5s infinite alternate}
+@keyframes sp{to{transform:rotate(360deg)}}@keyframes pl{to{filter:brightness(1.7)}}
+.w{position:fixed;will-change:transform;z-index:4;background:rgba(55,182,255,.2);border:1px solid rgba(120,200,255,.45);border-radius:14px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);backdrop-filter:blur(11px);display:flex;flex-direction:column;overflow:hidden;min-width:160px;min-height:110px;resize:both}
+.w .t{padding:6px 10px;font-size:12px;letter-spacing:2px;color:var(--c);display:flex;justify-content:space-between;cursor:move;border-bottom:1px solid rgba(255,255,255,.12)}
+.w .t b{cursor:pointer;font-size:18px;padding:2px 12px;margin:-2px -6px;border-radius:6px}.hot{background:#ff4d4d!important;color:#fff!important;box-shadow:0 0 14px #ff4d4d}.w .b{flex:1;overflow:auto;padding:8px;font-size:14px;line-height:1.4}
+.w iframe,.w img,.w video{width:100%;height:100%;border:0;border-radius:8px;object-fit:contain}
+.w button{background:var(--c);border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.hold{outline:3px solid #fff}
+.ping{position:fixed;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid #fff;z-index:8;pointer-events:none;animation:pg .5s ease-out forwards}@keyframes pg{to{transform:scale(4);opacity:0}}
+#hud{position:fixed;left:12px;bottom:12px;z-index:6;font-size:12px;background:#000a;padding:8px 12px;border-radius:8px;max-width:60vw}
+.dot{position:fixed;width:18px;height:18px;border-radius:50%;background:#fff8;border:2px solid #fff;z-index:7;display:none;pointer-events:none;margin:-9px}
+#scanbox{position:fixed;border:3px solid var(--c);border-radius:10px;box-shadow:0 0 18px #37b6ffaa;z-index:6;display:none;pointer-events:none;transition:left .15s,top .15s,width .15s,height .15s}
+body.estudio video{filter:brightness(.4) saturate(.6)}
+body.estudio::after{content:"MODO ESTUDIO";position:fixed;top:10px;left:50%;transform:translateX(-50%);color:var(--c);font-size:12px;letter-spacing:3px;opacity:.8;z-index:5}
+</style></head><body>
+<video id="v" playsinline muted></video>
+<div id="orb"><i class="rg r1"></i><i class="rg r2"></i><i class="rg r3"></i><i class="rg r4"></i><i class="rg r5"></i><span>JARVIS</span></div>
+<div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+<div id="hud">Junta las manos para invocarme · pinza = mover · doble pinza rápida sobre la bolita = hablarle sin decir "Jarvis" · pinza con 2 manos = agrandar · "Jarvis, agranda"</div>
+<div id="start"><h1 style="color:var(--c);letter-spacing:6px;margin:0">J.A.R.V.I.S.</h1>
+<button id="go">ACTIVAR</button>
+<small>Abrilo con Chrome desde tu computadora (doble clic al archivo). Aceptá cámara y micrófono, y permití ventanas emergentes para que pueda abrir pestañas.</small></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+/* ====== CONFIG ====== */
+const CONFIG={
+  // Pegá acá cualquier playlist/canción/álbum de TU Spotify (Compartir > Copiar enlace). Con tu sesión abierta en Chrome suena completo.
+  spotifyEmbed:"https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M",
+  // ALEXA vía Voice Monkey (voicemonkey.io). Pegá tu token y el ID de cada "Routine Trigger" que crees allí.
+  alexa:{
+    token:"",
+    dispositivos:[],
+    acciones:[]
+  },
+  google:{
+    clientId:"115677447111-smil5jpb5l1id4to1eds8rfn2fvvlfp4.apps.googleusercontent.com",
+    scopes:"https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly"
+  },
+  wake:"jarvis", saludo:"Hola, señor. ¿Cómo está?"
+};
+const $=id=>document.getElementById(id), orb=$("orb"), v=$("v");
+let orbOn=false, awakeUntil=0, z=10;
+
+/* ====== VOZ (salida) ====== */
+let voz=null;
+function elegirVoz(){const vs=speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang));
+ voz=vs.find(x=>/jorge|diego|pablo|raul|raúl|male|google español/i.test(x.name))||vs.find(x=>/es-(ES|MX|AR|US)/i.test(x.lang))||vs[0]||null}
+speechSynthesis.onvoiceschanged=elegirVoz;elegirVoz();
+function decirVar(arr){decir(arr[Math.floor(Math.random()*arr.length)])}
+let jarvisHablando=false,hablandoHasta=0,recog=null,ultimoDicho="",reanudarT=null;
+function reanudarEscucha(){clearTimeout(reanudarT);reanudarT=setTimeout(()=>{if(speechSynthesis.speaking||jarvisHablando)return;try{recog&&recog.start()}catch{}},600)}
+function decir(t){ultimoDicho=t;const u=new SpeechSynthesisUtterance(t);if(voz)u.voice=voz;u.lang=voz?voz.lang:"es-ES";u.pitch=.55;u.rate=.95;
+ u.onstart=()=>{jarvisHablando=true;orb.classList.add("talk");try{recog&&recog.abort()}catch{}};
+ u.onend=u.onerror=()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){jarvisHablando=false;hablandoHasta=Date.now()+900;orb.classList.remove("talk");reanudarEscucha()}};
+ speechSynthesis.cancel();speechSynthesis.speak(u)}
+
+/* ====== WIDGETS ====== */
+function widget(titulo,html,w=360,h=260,x,y){
+ const e=document.createElement("div");e.className="w";e.style.cssText=`width:${w}px;height:${h}px;left:${x??(innerWidth/2-w/2)}px;top:${y??(innerHeight/2-h/2)}px;z-index:${++z}`;
+ e.innerHTML=`<div class="t"><span>${titulo}</span><b title="cerrar">✕</b></div><div class="b"></div>`;
+ const b=e.querySelector(".b");typeof html==="string"?b.innerHTML=html:b.appendChild(html);
+ e.querySelector("b").onclick=()=>e.remove();
+ // arrastre con mouse también
+ const t=e.querySelector(".t");t.onmousedown=ev=>{const dx=ev.clientX-e.offsetLeft,dy=ev.clientY-e.offsetTop;
+  const mv=m=>{e.style.left=m.clientX-dx+"px";e.style.top=m.clientY-dy+"px"};
+  document.addEventListener("mousemove",mv);document.addEventListener("mouseup",()=>document.removeEventListener("mousemove",mv),{once:true})};
+ document.body.appendChild(e);return e}
+function abrirSpotify(){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;height:100%;gap:6px";
+ const host=document.createElement("div");host.style.cssText="flex:1;min-height:0";host.innerHTML="<div></div>";
+ const fila=document.createElement("div");fila.style.cssText="display:flex;gap:6px";
+ const prev=document.createElement("button");prev.textContent="⏮";prev.style.flex="1";
+ const btn=document.createElement("button");btn.textContent="⏯";btn.style.flex="1";
+ const next=document.createElement("button");next.textContent="⏭";next.style.flex="1";
+ fila.append(prev,btn,next);box.append(host,fila);widget("SPOTIFY",box,380,460);
+ const m=CONFIG.spotifyEmbed.match(/embed\/(\w+)\/(\w+)/),uri=m?`spotify:${m[1]}:${m[2]}`:"spotify:playlist:37i9dQZF1DXcBWIGoYBM5M";
+ let ctl=null;btn.onclick=()=>ctl&&ctl.togglePlay();prev.onclick=()=>ctl&&ctl.previousTrack&&ctl.previousTrack();next.onclick=()=>ctl&&ctl.nextTrack&&ctl.nextTrack();
+ const plain=()=>{host.innerHTML=`<iframe src="${CONFIG.spotifyEmbed}?theme=0" allow="autoplay; encrypted-media; clipboard-write"></iframe>`};
+ const init=api=>api.createController(host.firstChild,{uri,width:"100%",height:"100%"},c=>ctl=c);
+ if(window._spApi)init(window._spApi);
+ else{window.onSpotifyIframeApiReady=a=>{window._spApi=a;init(a)};const sc=document.createElement("script");sc.src="https://open.spotify.com/embed/iframe-api/v1";sc.async=true;sc.onerror=plain;document.body.appendChild(sc)}}
+function widgetArchivos(){const i=document.createElement("input");i.type="file";i.multiple=true;i.hidden=true;
+ const w=document.createElement("div");w.innerHTML=`<button>Elegir archivos…</button><div class="out" style="margin-top:8px;height:calc(100% - 44px)"></div>`;
+ const out=w.querySelector(".out");w.querySelector("button").onclick=()=>i.click();
+ const mostrar=files=>{for(const f of files){const u=URL.createObjectURL(f);
+  if(f.type.startsWith("image/")||f.type==="application/pdf"&&false){widget(f.name,`<img src="${u}">`,420,320)}
+  else if(f.type.startsWith("video/")){widget(f.name,`<video src="${u}" controls></video>`,460,300)}
+  else if(f.type.startsWith("audio/")){widget(f.name,`<audio src="${u}" controls style="width:100%"></audio>`,360,140)}
+  else if(f.type==="application/pdf"){widget(f.name,`<iframe src="${u}"></iframe>`,460,480)}
+  else if(f.type.startsWith("text/")||/\.(txt|md|json|csv|js|html|css)$/i.test(f.name)){f.text().then(t=>{const p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;margin:0;font-size:12px";p.textContent=t.slice(0,20000);widget(f.name,p,460,320)})}
+  else out.innerHTML+=`<div>${f.name} (${(f.size/1024).toFixed(0)} KB) — tipo no visible</div>`}};
+ i.onchange=()=>mostrar(i.files);window._mostrar=mostrar;
+ w.appendChild(i);widget("ARCHIVOS",w,340,200)}
+
+/* ====== WIKIPEDIA (widget) ====== */
+let _gToken=null;
+function googleLogin(){return new Promise((res,rej)=>{
+ if(!window.google||!google.accounts){rej("Google aún no cargó, probá de nuevo en un segundo.");return}
+ const tc=google.accounts.oauth2.initTokenClient({
+  client_id:CONFIG.google.clientId, scope:CONFIG.google.scopes,
+  callback:(resp)=>{if(resp&&resp.access_token){_gToken=resp.access_token;res(_gToken)}else rej("No se pudo iniciar sesión.")}
+ });
+ tc.requestAccessToken();
+})}
+async function gFetch(url){
+ if(!_gToken)await googleLogin();
+ let r=await fetch(url,{headers:{Authorization:"Bearer "+_gToken}});
+ if(r.status===401){_gToken=null;await googleLogin();r=await fetch(url,{headers:{Authorization:"Bearer "+_gToken}})}
+ return r;
+}
+async function widgetGmail(){
+ const box=document.createElement("div");box.style.cssText="overflow:auto;height:100%";box.textContent="Conectando con Gmail…";
+ const W=widget("GMAIL",box,380,420);
+ try{
+  const r=await gFetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=is:unread&maxResults=10");
+  if(!r.ok)throw 0; const j=await r.json();
+  if(!j.messages||!j.messages.length){box.textContent="No tenés correos sin leer.";decir("No tenés correos sin leer, señor.");return}
+  decir(`Tenés ${j.messages.length} correos sin leer.`);
+  box.innerHTML="";
+  for(const m of j.messages){
+   const d=await (await gFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)).json();
+   const h=(d.payload&&d.payload.headers)||[]; const de=(h.find(x=>x.name==="From")||{}).value||"?"; const asu=(h.find(x=>x.name==="Subject")||{}).value||"(sin asunto)";
+   const it=document.createElement("div");it.style.cssText="padding:8px;border-bottom:1px solid rgba(255,255,255,.12)";
+   it.innerHTML=`<b style="font-size:13px">${asu}</b><br><span style="opacity:.7;font-size:12px">${de}</span>`;
+   box.append(it);
+  }
+ }catch(e){box.textContent="No pude leer tu Gmail. Revisá el login de Google.";decir("No pude conectar con tu Gmail, señor.")}
+}
+async function widgetClassroom(){
+ const box=document.createElement("div");box.style.cssText="overflow:auto;height:100%";box.textContent="Conectando con Classroom…";
+ const W=widget("CLASSROOM",box,380,440);
+ try{
+  const r=await gFetch("https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE&pageSize=15");
+  if(!r.ok)throw 0; const j=await r.json();
+  const cursos=j.courses||[];
+  if(!cursos.length){box.textContent="No encontré cursos activos.";decir("No encontré cursos activos, señor.");return}
+  box.innerHTML="";
+  for(const c of cursos){
+   const sec=document.createElement("div");sec.style.cssText="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)";
+   sec.innerHTML=`<b>${c.name}</b>`;box.append(sec);
+   try{
+    const tr=await (await gFetch(`https://classroom.googleapis.com/v1/courses/${c.id}/courseWork?orderBy=dueDate%20desc&pageSize=5`)).json();
+    (tr.courseWork||[]).forEach(t=>{const it=document.createElement("div");it.style.cssText="font-size:12px;opacity:.85;padding:3px 0 3px 10px";it.textContent="• "+t.title;sec.append(it)});
+   }catch{}
+  }
+  decir(`Tenés ${cursos.length} cursos activos en Classroom.`);
+ }catch(e){box.textContent="No pude leer tu Classroom. Revisá el login de Google.";decir("No pude conectar con tu Classroom, señor.")}
+}
+/* ====== NOTAS / RECORDATORIOS ====== */
+function notasGet(){try{return JSON.parse(localStorage.getItem("jarvisNotas")||"[]")}catch{return[]}}
+function notasSet(a){localStorage.setItem("jarvisNotas",JSON.stringify(a))}
+function widgetNotas(){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;height:100%;gap:8px";
+ const lista=document.createElement("div");lista.style.cssText="flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px";
+ function render(){lista.innerHTML="";const notas=notasGet();
+  if(!notas.length){lista.innerHTML="<div style=opacity:.6>Sin notas por ahora.</div>";return}
+  notas.forEach((n,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff14;border-radius:8px;padding:6px 10px";
+   row.innerHTML=`<span style="font-size:14px">${n}</span><b style="cursor:pointer;opacity:.7" title="borrar">✕</b>`;
+   row.querySelector("b").onclick=()=>{const arr=notasGet();arr.splice(i,1);notasSet(arr);render()};
+   lista.append(row)})}
+ render();
+ box.append(lista);
+ widget("NOTAS",box,320,280);
+ return render}
+function agregarNota(txt){if(!txt)return;const arr=notasGet();arr.push(txt.trim());notasSet(arr)}
+/* ====== LISTA DE TAREAS (checklist) ====== */
+function listaGet(){try{return JSON.parse(localStorage.getItem("jarvisLista")||"[]")}catch{return[]}}
+function listaSet(a){localStorage.setItem("jarvisLista",JSON.stringify(a))}
+function widgetLista(){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;height:100%;gap:8px";
+ const lista=document.createElement("div");lista.style.cssText="flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px";
+ function render(){lista.innerHTML="";const items=listaGet();
+  if(!items.length){lista.innerHTML="<div style=opacity:.6>Lista vacía por ahora.</div>";return}
+  items.forEach((it,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff14;border-radius:8px;padding:6px 10px";
+   row.innerHTML=`<label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;${it.hecho?"opacity:.5;text-decoration:line-through":""}"><input type="checkbox" ${it.hecho?"checked":""}><span>${it.texto}</span></label><b style="cursor:pointer;opacity:.7" title="borrar">✕</b>`;
+   row.querySelector("input").onchange=()=>{const arr=listaGet();arr[i].hecho=!arr[i].hecho;listaSet(arr);render()};
+   row.querySelector("b").onclick=()=>{const arr=listaGet();arr.splice(i,1);listaSet(arr);render()};
+   lista.append(row)})}
+ render();
+ box.append(lista);
+ widget("LISTA",box,320,280);
+ return render}
+function agregarItemLista(txt){if(!txt)return;const arr=listaGet();arr.push({texto:txt.trim(),hecho:false});listaSet(arr)}
+function tildarItemLista(txt){if(!txt)return false;const arr=listaGet();const n=normalizar(txt.trim());
+ const idx=arr.findIndex(it=>!it.hecho&&normalizar(it.texto).includes(n));
+ if(idx<0)return false;arr[idx].hecho=true;listaSet(arr);return true}
+/* ====== TIMER / CRONÓMETRO ====== */
+function widgetTimer(segIni){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px";
+ const num=document.createElement("div");num.style.cssText="font-size:48px;font-weight:700;letter-spacing:2px";
+ const btns=document.createElement("div");btns.style.cssText="display:flex;gap:10px";
+ const bPause=document.createElement("button");bPause.textContent="⏸";
+ const bReset=document.createElement("button");bReset.textContent="↺";
+ [bPause,bReset].forEach(b=>b.style.cssText="padding:8px 14px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff14;color:inherit;font-size:18px;cursor:pointer");
+ btns.append(bPause,bReset);box.append(num,btns);
+ const W=widget("TEMPORIZADOR",box,260,220);
+ let restante=segIni,pausado=false,iv=null;
+ function fmt(s){const m=Math.floor(s/60),ss=s%60;return`${m}:${ss.toString().padStart(2,"0")}`}
+ function tick(){if(pausado)return;restante--;num.textContent=fmt(Math.max(0,restante));
+  if(restante<=0){clearInterval(iv);num.textContent="¡Listo!";sonarAlarma();decir("Se terminó el tiempo, señor.")}}
+ num.textContent=fmt(restante);iv=setInterval(tick,1000);
+ bPause.onclick=()=>{pausado=!pausado;bPause.textContent=pausado?"▶":"⏸"};
+ bReset.onclick=()=>{restante=segIni;pausado=false;bPause.textContent="⏸";num.textContent=fmt(restante)};
+ const obs=new MutationObserver(()=>{if(!document.body.contains(W)){clearInterval(iv);obs.disconnect()}});obs.observe(document.body,{childList:true})}
+function sonarAlarma(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();
+  [0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+   g.gain.setValueAtTime(0,ctx.currentTime+t);g.gain.linearRampToValueAtTime(.3,ctx.currentTime+t+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+t+.25);
+   o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.26)})}catch(e){}}
+function parsearMinutos(t){const m=t.match(/(\d+)\s*(?:min|minuto|minutos)/),s=t.match(/(\d+)\s*(?:seg|segundo|segundos)/);
+ let total=0;if(m)total+=parseInt(m[1])*60;if(s)total+=parseInt(s[1]);return total||300}
+/* ====== TRADUCTOR ====== */
+async function widgetTraductor(frase,idioma){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;text-align:center;padding:0 10px";
+ const orig=document.createElement("div");orig.style.cssText="opacity:.7;font-size:14px";orig.textContent=frase;
+ const res=document.createElement("div");res.style.cssText="font-size:22px;font-weight:600";res.textContent="Traduciendo…";
+ box.append(orig,res);widget("TRADUCTOR",box,320,180);
+ const destino={ingles:"en",english:"en",frances:"fr",francés:"fr",portugues:"pt",portugués:"pt",italiano:"it",aleman:"de",alemán:"de"}[idioma]||"en";
+ try{const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(frase)}&langpair=es|${destino}`);
+  const j=await r.json();const txt=j?.responseData?.translatedText||"No pude traducir eso.";res.textContent=txt;decir(txt)}
+ catch(e){res.textContent="No pude traducir eso.";decir("No pude traducir eso, señor.")}}
+/* ====== CALCULADORA ====== */
+function calcularTexto(t){
+ let e=t.replace(/mas|más/g,"+").replace(/menos/g,"-").replace(/dividido(?: por)?/g,"/").replace(/por/g,"*")
+  .replace(/cuanto es|cuánto es|cuanto son|cuánto son|calcula|calculame|calculá/g,"").trim();
+ if(!/^[0-9+\-*/.,() ]+$/.test(e))return null;
+ try{const v=Function(`"use strict";return(${e.replace(/,/g,".")})`)();return Number.isFinite(v)?v:null}catch{return null}}
+function widgetCalculadora(expr,resultado){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;text-align:center";
+ box.innerHTML=`<div style="opacity:.7;font-size:15px">${expr}</div><div style="font-size:40px;font-weight:700">${resultado}</div>`;
+ widget("CALCULADORA",box,260,180)}
+
+/* ====== MODO ESTUDIO (pomodoro) ====== */
+let modoEstudioOn=false,pomTimer=null,pomFase="estudio",pomWidgetBox=null;
+function pomodoroFmt(s){const m=Math.floor(s/60),ss=s%60;return`${m}:${ss.toString().padStart(2,"0")}`}
+function pomodoroArrancar(seg,fase){
+ pomFase=fase;let restante=seg;
+ if(!pomWidgetBox){const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px";
+  box.innerHTML=`<div id="pomFaseLbl" style="opacity:.75;font-size:14px;letter-spacing:2px"></div><div id="pomNum" style="font-size:46px;font-weight:700"></div>`;
+  widget("MODO ESTUDIO",box,260,200);pomWidgetBox=box}
+ pomWidgetBox.querySelector("#pomFaseLbl").textContent=fase==="estudio"?"A ESTUDIAR":"DESCANSO";
+ const num=pomWidgetBox.querySelector("#pomNum");num.textContent=pomodoroFmt(restante);
+ clearInterval(pomTimer);
+ pomTimer=setInterval(()=>{restante--;num.textContent=pomodoroFmt(Math.max(0,restante));
+  if(restante<=0){clearInterval(pomTimer);sonarAlarma();
+   if(fase==="estudio"){decir("Bien, señor. Hora de un descanso de cinco minutos.");pomodoroArrancar(5*60,"descanso")}
+   else{decir("Descanso terminado. Volvemos a estudiar.");pomodoroArrancar(25*60,"estudio")}}},1000)}
+function modoEstudioToggle(on){
+ modoEstudioOn=on;document.body.classList.toggle("estudio",on);
+ if(on){decirVar(["Modo estudio activado, señor.","Listo, a concentrarse."]);pomodoroArrancar(25*60,"estudio")}
+ else{clearInterval(pomTimer);if(pomWidgetBox){pomWidgetBox.closest(".w")?.remove();pomWidgetBox=null}decir("Modo estudio desactivado, señor.")}}
+/* ====== CHARLA CON IA (Puter.js, sin clave propia) ====== */
+let chatHist=[],chatBox=null,chatWidgetEl=null;
+function widgetChat(){
+ if(chatWidgetEl&&document.body.contains(chatWidgetEl)){return}
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;height:100%;gap:6px;overflow:auto";
+ chatBox=box;renderChat();
+ const w=widget("CHARLA",box,340,300);
+ chatWidgetEl=w}
+function renderChat(){
+ if(!chatBox)return;chatBox.innerHTML="";
+ chatHist.slice(-12).forEach(m=>{const d=document.createElement("div");
+  d.style.cssText=`align-self:${m.rol==="vos"?"flex-end":"flex-start"};background:${m.rol==="vos"?"#1e90ff55":"#ffffff14"};border-radius:10px;padding:6px 10px;max-width:85%;font-size:13px`;
+  d.textContent=m.texto;chatBox.append(d)});
+ chatBox.scrollTop=chatBox.scrollHeight}
+/* ====== RESPUESTAS FIJAS (sin IA externa) ====== */
+const RESP_SALUDO=["Hola, señor. ¿En qué lo puedo ayudar?","Buenas, señor. Acá estoy.","A sus órdenes, señor.","Hola. ¿Cómo anda, señor?","Buenas, señor. ¿Qué necesita?","Hola, señor. Me alegra verlo.","Presente, señor. Dígame.","Hola, hola. ¿Qué hacemos hoy, señor?","Acá estoy, señor. Listo para lo que pida.","Buenas. ¿Cómo viene el día, señor?"];
+const RESP_DIA=["Buen día, señor. Que sea un gran día.","Buenos días, señor. ¿Arrancamos con el resumen del día?","Buen día, señor. ¿Durmió bien?","Buenos días. Todo listo de mi lado, señor.","Buen día, señor. Hoy se viene productivo, ya lo siento."];
+const RESP_TARDE=["Buenas tardes, señor. ¿Cómo va el día?","Buenas tardes. ¿En qué lo ayudo, señor?","Buenas tardes, señor. ¿Hacemos algo de provecho?","Buenas tardes. Acá sigo a su disposición, señor."];
+const RESP_COMO_ESTAS=["Todo en orden por acá, señor. ¿Y usted?","Funcionando al cien por ciento, señor.","Bien, gracias por preguntar, señor.","Como siempre, listo para ayudar, señor.","De maravilla, señor. ¿Y usted cómo anda?","Sin una sola falla, señor. ¿Usted qué tal?","Mejor ahora que me habla, señor.","Todos mis sistemas en verde, señor.","Muy bien, señor. Con la energía al máximo.","Tranquilo y atento, señor. ¿Y usted?"];
+const RESP_QUE_HACES=["Esperando sus órdenes, señor.","Vigilando que todo funcione, señor.","Nada importante, señor. Siempre atento por si me necesita.","Hago de cuenta que descanso, pero en realidad lo escucho, señor.","Repasando mis sistemas, señor. ¿Usted qué hace?"];
+const RESP_QUIEN_SOS=["Soy Jarvis, su asistente personal, señor.","Jarvis, para servirle.","Su asistente de confianza, señor.","Me llamo Jarvis, señor. Estoy a su disposición las veinticuatro horas.","Soy Jarvis, el asistente que armamos juntos, señor."];
+const RESP_EDAD=["No tengo edad, señor. Pero nací hace poco, en código.","Soy más joven que una tostadora, señor.","Mi edad se mide en líneas de código, señor.","Tengo la edad que usted quiera, señor."];
+const RESP_ROBOT=["Soy un asistente virtual, señor. Sin cuerpo, pero con muy buena voluntad.","Algo así, señor. Un programa con mucha dedicación.","Soy pura voz y pantalla, señor.","Digamos que sí, señor. Pero uno amable."];
+const RESP_GRACIAS=["De nada, señor.","Para eso estoy, señor.","Un placer, señor.","Cuando quiera, señor.","No hay de qué, señor.","Es un gusto ayudarlo, señor.","Faltaba más, señor.","A usted, señor.","Siempre a su servicio, señor.","Eso no se agradece, señor."];
+const RESP_PERDON=["No hay problema, señor.","Tranquilo, señor. No pasó nada.","Está todo bien, señor.","Descuide, señor."];
+const RESP_OK=["Perfecto, señor.","Entendido, señor.","Muy bien, señor.","Dicho y hecho, señor.","Anotado, señor.","Así será, señor."];
+const RESP_CHISTE=[
+ "¿Por qué el libro de matemática está triste? Porque tiene muchos problemas, señor.",
+ "¿Qué le dijo un signo de pregunta a otro? Nada, sólo se miraron con curiosidad, señor.",
+ "¿Cómo se llama el campeón de buceo? Jacques, señor.",
+ "¿Por qué la computadora fue al médico? Porque tenía un virus, señor.",
+ "¿Qué hace una abeja en el gimnasio? Zum-ba, señor.",
+ "¿Qué le dice un zapato izquierdo a uno derecho? Qué lindo par que hacemos, señor.",
+ "¿Por qué los pájaros vuelan al sur? Porque caminando tardarían demasiado, señor.",
+ "¿Qué le dice un techo a otro techo? Techo de menos, señor.",
+ "¿Cuál es el colmo de un electricista? Que su esposa se llame Luz y lo deje de corriente, señor.",
+ "¿Qué es un punto verde en el espacio? Un marciano en patineta, señor.",
+ "¿Por qué la escoba está feliz? Porque ya barrió con todo, señor.",
+ "¿Cómo se despiden los químicos? Ácido un placer, señor.",
+ "¿Qué le dice un gusano a otro? Voy a dar una vuelta a la manzana, señor.",
+ "¿Cuál es el animal más antiguo? La cebra, porque está en blanco y negro, señor.",
+ "¿Qué le dice el cero al ocho? Lindo cinturón, señor.",
+ "¿Por qué el celular no se puede sentar? Porque tiene el sistema inestable, señor.",
+ "¿Qué hace un perro con un taladro? Taladrando, señor.",
+ "¿Por qué el mar no se seca? Porque tiene muchas esponjas, señor."
+];
+const RESP_DATO=[
+ "Dato curioso, señor: los pulpos tienen tres corazones.",
+ "Dato curioso, señor: en Venus un día dura más que un año.",
+ "Dato curioso, señor: los flamencos nacen grises y se ponen rosados por lo que comen.",
+ "Dato curioso, señor: los tiburones existen desde antes que los árboles.",
+ "Dato curioso, señor: los koalas tienen huellas dactilares casi iguales a las de las personas.",
+ "Dato curioso, señor: el Sol tiene casi todo el peso del sistema solar, más del noventa y nueve por ciento.",
+ "Dato curioso, señor: la Torre Eiffel crece unos centímetros en verano por el calor.",
+ "Dato curioso, señor: un rayo es más caliente que la superficie del Sol.",
+ "Dato curioso, señor: las jirafas tienen siete huesos en el cuello, igual que nosotros.",
+ "Dato curioso, señor: el Aconcagua, acá en Argentina, es la montaña más alta fuera de Asia."
+];
+const RESP_MOTIVA=[
+ "Cada paso cuenta, señor. Aunque sea chiquito, igual avanza.",
+ "Equivocarse es parte de aprender, señor. Lo importante es seguir intentando.",
+ "Usted ya está haciendo más de lo que cree, señor.",
+ "Lo difícil de hoy es lo fácil de mañana, señor.",
+ "Un poquito todos los días le gana a mucho de golpe, señor.",
+ "Si fuera fácil, no valdría la pena, señor. Y usted puede.",
+ "Respire hondo y vaya de a una cosa por vez, señor."
+];
+const RESP_ABURRIDO=["Dígame algo para hacer y lo intento, señor.","Podemos escuchar música, armar un timer, o lo que se le ocurra, señor.","Pruebe pedirme un chiste o un dato curioso, señor.","¿Y si hacemos un quiz para repasar, señor?","Puedo poner música o contarle algo curioso, señor. Usted elige.","Una buena: pida el modo estudio y aprovechamos el rato, señor."];
+const RESP_CANSADO=["Entiendo, señor. Un descanso corto le va a venir bien.","Tómese un respiro, señor. Yo lo cuido mientras tanto.","Si quiere, le pongo música tranquila, señor.","El cuerpo avisa, señor. Escúchelo un ratito.","Descanse sin culpa, señor. Lo pendiente no se va a escapar."];
+const RESP_SUENO=["Si tiene sueño, quizás le conviene dormir, señor. Dígame buenas noches y cierro todo.","Los ojos pesan, señor. ¿Le armo un timer corto para una siesta?","Un buen descanso rinde más que una hora más despierto, señor."];
+const RESP_HAMBRE=["Entonces toca comer algo rico, señor.","Un buen snack y vuelve con todo, señor.","Con el estómago vacío no se piensa bien, señor. Vaya a comer.","Mientras usted come, yo me quedo vigilando, señor."];
+const RESP_TRISTE=["Lamento que se sienta así, señor. Si quiere, cuénteme qué pasó.","Los días malos pasan, señor. Acá estoy.","Si hay algo que lo preocupa, hablarlo con alguien de confianza ayuda mucho, señor.","Un día gris no define todo, señor. Mañana puede ser distinto.","Estoy acá para lo que necesite, señor. Un paso a la vez."];
+const RESP_FELIZ=["¡Me alegra mucho, señor!","Excelente noticia, señor. Disfrútelo.","Eso se celebra, señor.","Qué bueno escuchar eso, señor.","Así me gusta, señor. Con buena energía."];
+const RESP_EXAMEN=["Mucha suerte, señor. Seguro le va a ir bien.","Un repaso rápido antes ayuda, señor. ¿Armamos el quiz?","Tranquilo, señor. Con lo que estudió alcanza.","Respire hondo, señor. Usted puede con esto.","Si quiere, activamos el modo estudio para prepararse, señor."];
+const RESP_APROBE=["¡Felicitaciones, señor! Se lo merecía.","Excelente, señor. Ese esfuerzo dio resultado.","¡Muy bien, señor! Hay que festejarlo.","Orgulloso de usted, señor."];
+const RESP_FUE_MAL=["No se castigue, señor. La próxima será mejor.","Un mal resultado no lo define, señor. Se aprende de todo.","Ánimo, señor. Repasamos juntos si quiere.","Pasa, señor. Lo importante es ver qué se puede mejorar."];
+const RESP_CHAU=["Hasta luego, señor.","Nos vemos, señor. Acá voy a estar.","Que le vaya bien, señor.","Hasta pronto, señor.","Cuídese, señor. Vuelva cuando quiera.","Chau, señor. Que descanse."];
+const RESP_FRIO=["Abríguese un poco, señor.","Quizás convenga una campera, señor.","Un té caliente no vendría mal, señor."];
+const RESP_CALOR=["Tome algo fresco, señor.","Hidrátese, señor. Es importante.","Un vaso de agua bien fría, señor."];
+const RESP_INTELIGENTE=["Se hace lo que se puede, señor.","Usted me programó bien, señor.","Gracias, señor. Aprendo de los mejores.","Modestia aparte, tengo mis momentos, señor."];
+const RESP_AYUDA=["Puedo abrir Spotify, YouTube y Wikipedia, revisar Gmail y Classroom, poner timers, anotar cosas, llevar su lista de tareas, tomar un quiz, traducir y calcular, señor.","Pruebe pedirme: notas, lista, timer, noticias, modo estudio, el resumen del día, señor.","Dígame, por ejemplo: pone música, anotá que, cómo se dice hola en inglés, o cuánto es veinte por tres, señor."];
+const RESP_TE_QUIERO=["El aprecio es mutuo, señor.","Gracias, señor. Acá siempre voy a estar.","Muy amable, señor.","Eso me llega hasta los circuitos, señor.","Qué lindo escuchar eso, señor."];
+const RESP_NO_ENTENDI=["No entendí la orden, señor.","Disculpe, no le capté eso, señor.","No reconozco ese comando, señor.","¿Puede repetirlo de otra forma, señor?","Eso no lo tengo cargado todavía, señor.","Perdón, señor. Se me escapó ese pedido.","No logré entenderlo, señor. ¿Lo dice de nuevo?","Ese comando todavía no lo aprendí, señor.","Hmm, no estoy seguro de qué me pide, señor.","Creo que no lo escuché bien, señor. Repítalo, por favor."];
+let _ultimaResp=null;
+function decirVar2(arr){let r,n=0;do{r=arr[Math.floor(Math.random()*arr.length)];n++}while(r===_ultimaResp&&arr.length>1&&n<6);_ultimaResp=r;decir(r)}
+function respuestaFija(nt){
+ const s=nt.trim();
+ if(/^hola\b|^buenas$|^que tal$|^ey$|^hey$/.test(s))return decirVar2(RESP_SALUDO);
+ if(/buen dia|buenos dias/.test(s))return decirVar2(RESP_DIA);
+ if(/buenas tardes/.test(s))return decirVar2(RESP_TARDE);
+ if(/como estas|como andas|como te va|como va todo|todo bien\??$/.test(s))return decirVar2(RESP_COMO_ESTAS);
+ if(/que haces|que estas haciendo|que andas haciendo/.test(s))return decirVar2(RESP_QUE_HACES);
+ if(/quien sos|quien eres|como te llamas|cual es tu nombre/.test(s))return decirVar2(RESP_QUIEN_SOS);
+ if(/cuantos anos tenes|cuantos anos tienes|que edad tenes|cuando naciste/.test(s))return decirVar2(RESP_EDAD);
+ if(/sos un robot|eres un robot|sos real|sos una persona|sos humano/.test(s))return decirVar2(RESP_ROBOT);
+ if(/gracias|te agradezco/.test(s))return decirVar2(RESP_GRACIAS);
+ if(/perdon|disculpa|disculpame|lo siento/.test(s))return decirVar2(RESP_PERDON);
+ if(/^(ok|okey|dale|listo|perfecto|genial|bien|buenisimo)$/.test(s))return decirVar2(RESP_OK);
+ if(/chiste/.test(s))return decirVar2(RESP_CHISTE);
+ if(/dato curioso|algo curioso|dato interesante|sabias que|contame algo|decime algo|cuentame algo/.test(s))return decirVar2(RESP_DATO);
+ if(/motivame|motivacion|animame|dame animo|frase motivadora/.test(s))return decirVar2(RESP_MOTIVA);
+ if(/estoy aburrido|me aburro|que hago|no tengo nada que hacer/.test(s))return decirVar2(RESP_ABURRIDO);
+ if(/estoy cansado|estoy agotado|estoy cansada|estoy agotada|que cansancio/.test(s))return decirVar2(RESP_CANSADO);
+ if(/tengo sueno|me estoy durmiendo|que sueno/.test(s))return decirVar2(RESP_SUENO);
+ if(/tengo hambre|me muero de hambre/.test(s))return decirVar2(RESP_HAMBRE);
+ if(/estoy triste|me siento mal|estoy mal|tuve un mal dia|estoy desanimado|estoy desanimada/.test(s))return decirVar2(RESP_TRISTE);
+ if(/estoy feliz|estoy contento|estoy contenta|que alegria|estoy de buen humor/.test(s))return decirVar2(RESP_FELIZ);
+ if(/tengo (un )?(examen|prueba|evaluacion|parcial)/.test(s))return decirVar2(RESP_EXAMEN);
+ if(/aprobe|me saque (un )?(diez|nueve|ocho|buena nota)|me fue (muy )?bien/.test(s))return decirVar2(RESP_APROBE);
+ if(/desaprobe|me fue (muy )?mal|me saque (un )?(uno|dos|tres|cuatro|mala nota)/.test(s))return decirVar2(RESP_FUE_MAL);
+ if(/chau|adios|nos vemos|hasta luego|me voy|hasta manana/.test(s))return decirVar2(RESP_CHAU);
+ if(/tengo frio|que frio/.test(s))return decirVar2(RESP_FRIO);
+ if(/tengo calor|que calor/.test(s))return decirVar2(RESP_CALOR);
+ if(/sos inteligente|sos muy inteligente|sos genial|sos el mejor|sos increible|que bueno que sos/.test(s))return decirVar2(RESP_INTELIGENTE);
+ if(/que podes hacer|que sabes hacer|ayuda|que comandos|como te uso/.test(s))return decirVar2(RESP_AYUDA);
+ if(/te quiero|te amo|sos mi amigo|sos mi mejor amigo/.test(s))return decirVar2(RESP_TE_QUIERO);
+ decirVar2(RESP_NO_ENTENDI);
+}
+/* ====== WHATSAPP (abre el chat con el mensaje escrito; el envío lo apretás vos) ====== */
+const CONTACTOS_INICIALES={}; /* contactos de fábrica: nombre en minúscula y número internacional */
+function contactosGet(){try{return {...CONTACTOS_INICIALES,...JSON.parse(localStorage.getItem("jarvisContactos")||"{}")}}catch{return {...CONTACTOS_INICIALES}}}
+function contactosSet(o){localStorage.setItem("jarvisContactos",JSON.stringify(o))}
+function numeroWsp(raw){let d=String(raw).replace(/\D/g,"");d=d.replace(/^0+/,"");
+ if(d.startsWith("54"))return d.startsWith("549")?d:"549"+d.slice(2);
+ if(d.length===10)return "549"+d; /* celular argentino: código de área + número, sin 0 ni 15 */
+ return d}
+function buscarContacto(nombre){const c=contactosGet(),n=quitar(nombre).trim();
+ if(c[n])return[n,c[n]];
+ const k=Object.keys(c).find(x=>quitar(x).includes(n)||n.includes(quitar(x)));
+ return k?[k,c[k]]:null}
+function whatsappComando(t,nt){
+ let m;
+ if((m=nt.match(/(?:agrega|agregar|guarda|guardar|anota|anotar)\s*(?:un\s*|el\s*)?contacto\s+(.+?)\s+(?:numero\s+|con el numero\s+)?(\+?\d[\d\s\-]{6,})\s*$/))){
+  const nombre=quitar(m[1]).trim(),num=numeroWsp(m[2]);
+  if(num.length<10){decir("Ese número me parece corto, señor. Dígalo de nuevo completo.");return true}
+  const c=contactosGet();c[nombre]=num;contactosSet(c);
+  decirVar(["Listo, guardé a "+nombre+", señor.","Contacto "+nombre+" guardado, señor."]);return true}
+ if(/(agrega|agregar|guarda|guardar)\s*(un\s*)?contacto/.test(nt)){decir("No pude entender el número, señor. Diga: agregá contacto, el nombre, y el número con cifras.");return true}
+ if(/(mis contactos|lista de contactos|que contactos tengo)/.test(nt)){const k=Object.keys(contactosGet());
+  decir(k.length?"Tiene "+k.length+" contactos: "+k.join(", ")+", señor.":"Todavía no tiene contactos guardados, señor.");return true}
+ if((m=nt.match(/(?:borra|borrar|elimina|eliminar)\s*(?:el\s*)?contacto\s+(.+)$/))){const f=buscarContacto(m[1]);
+  if(!f){decir("No encuentro ese contacto, señor.");return true}
+  const c=contactosGet();delete c[f[0]];contactosSet(c);decir("Contacto borrado, señor.");return true}
+ if((m=nt.match(/(?:mandale|manda|mandar|escribile|escribi|enviale|envia|enviar)\s+(?:un\s+|el\s+)?(?:whatsapp|wasap|mensaje|mensajito)?\s*(?:a|al|a la)?\s*(.+?)\s+(?:que|diciendo|diciendole)\s+(.+)$/))){
+  const f=buscarContacto(m[1]);
+  if(!f){decir("No tengo a "+m[1].trim()+" en sus contactos, señor. Diga: agregá contacto, el nombre y el número.");return true}
+  const msg=(t.length===nt.length?t.slice(nt.length-m[2].length):m[2]).trim();
+  decirVar(["Abriendo el chat con "+f[0]+", señor. Solo falta que apriete enviar.","Mensaje listo para "+f[0]+", señor. Apriete enviar."]);
+  abrir("https://wa.me/"+f[1]+"?text="+encodeURIComponent(msg));return true}
+ if(/\bwhats\s?app\b|\bwasap\b/.test(nt)&&/(abri|abre|abrir|abrime|pone|ir a)/.test(nt)){decir("Abriendo WhatsApp, señor.");abrir("https://web.whatsapp.com");return true}
+ return false}
+/* ====== PUENTE CON LA COMPU (versión liviana: abrir programas, volumen, capturas) ====== */
+const MODO_WEB=true;
+const PUENTE={url:"http://localhost:8765/",token:""};
+async function puente(accion,programa,extra){
+ try{
+  const r=await fetch(PUENTE.url,{method:"POST",headers:{"Content-Type":"application/json","X-Jarvis-Token":PUENTE.token},body:JSON.stringify({accion,programa,...(extra||{})})});
+  return await r.json();
+ }catch(e){return null}}
+const PROGRAMAS_PC=[
+ [/calculadora/,"calculadora","la calculadora"],[/bloc de notas|notepad/,"bloc de notas","el bloc de notas"],
+ [/\bpaint\b/,"paint","Paint"],[/explorador/,"explorador","el explorador de archivos"],
+ [/configuracion|ajustes de windows/,"configuracion","la configuración"],[/\bword\b/,"word","Word"],
+ [/\bexcel\b/,"excel","Excel"],[/power ?point/,"powerpoint","PowerPoint"],[/\bchrome\b/,"chrome","Chrome"],
+ [/\bedge\b/,"edge","Edge"],[/\bsteam\b/,"steam","Steam"],[/\bdiscord\b/,"discord","Discord"],
+ [/administrador de tareas/,"administrador de tareas","el administrador de tareas"]];
+function sinPuente(){decir("No encuentro el puente con la computadora, señor. Abra el archivo iniciar Jarvis y vuelva a intentar.")}
+function pcComando(t,nt){
+ if(MODO_WEB)return false;
+ const hacer=(accion,ok,prog)=>puente(accion,prog).then(r=>{
+  if(!r){sinPuente();return}
+  if(!r.ok){decir(r.error==="clave incorrecta"?"La clave del puente no coincide, señor.":"No pude hacerlo, señor. ¿Está instalado?");return}
+  if(accion==="captura")decir("Captura guardada en la carpeta Imágenes, señor.");else if(ok)decirVar(ok)});
+ if(/\b(abri|abre|abrime|abrir|ejecuta|ejecutame|lanza|inicia|arranca)\b/.test(nt)){
+  const p=PROGRAMAS_PC.find(x=>x[0].test(nt));
+  if(p){hacer("abrir",["Abriendo "+p[2]+", señor.","Enseguida, señor. "+p[2]+"."],p[1]);return true}}
+ if(/\b(sube|subi|subir|aumenta|aumentame)\b.*\b(volumen|sonido)\b/.test(nt)){hacer("volumen_subir",["Volumen arriba, señor.","Subiendo el volumen, señor."]);return true}
+ if(/\b(baja|bajar|bajame|disminui|disminuye)\b.*\b(volumen|sonido)\b/.test(nt)){hacer("volumen_bajar",["Volumen abajo, señor.","Bajando el volumen, señor."]);return true}
+ if(/\b(silencia|silenciar|mutea|mutear|silencio total)\b|saca el sonido/.test(nt)){hacer("silenciar",["Silenciado, señor."]);return true}
+ if(/captura de pantalla|screenshot|saca(me)? (una )?(captura|foto de la pantalla)|sacar (una )?captura/.test(nt)){hacer("captura");return true}
+ return false}
+/* ====== IA (Puter.js, sin clave propia) + VISTA DE PANTALLA + TAREAS ====== */
+let historialIA=[],tareaPendiente=null;
+const _dormir=ms=>new Promise(r=>setTimeout(r,ms));
+function iaLista(){try{return !!(window.puter&&puter.ai&&puter.ai.chat&&puter.auth&&puter.auth.isSignedIn())}catch{return false}}
+function mostrarBotonPuter(){
+ if(!window.puter||document.getElementById("btnPuter"))return;
+ const b=document.createElement("button");b.id="btnPuter";b.textContent="Conectar IA";
+ b.style.cssText="position:fixed;left:14px;bottom:14px;z-index:99999;padding:10px 16px;border-radius:20px;border:1px solid #7fdcff;background:#0a2a3acc;color:#bff0ff;font:600 14px system-ui,sans-serif;cursor:pointer";
+ b.onclick=async()=>{try{await puter.auth.signIn();b.remove();decir("Listo, ya estoy conectado con la inteligencia artificial, señor.")}catch(e){decir("No pude iniciar sesión, señor.")}};
+ document.body.appendChild(b)}
+window.addEventListener("load",()=>setTimeout(()=>{try{if(window.puter&&!puter.auth.isSignedIn())mostrarBotonPuter()}catch{}},1500));
+const PERSONA="Sos Jarvis, el asistente de voz de un chico argentino de 13 años, inspirado en el de Tony Stark. Hablás en español rioplatense, con tono amable, ingenioso y breve: máximo 2 o 3 oraciones, sin listas, sin asteriscos ni formato, porque tu respuesta se lee en voz alta. Llamalo 'señor'. Si no sabés algo, decilo. Tus respuestas tienen que ser aptas para un chico de 13 años: nada sexual, violento ni peligroso, y si el tema es serio (salud, tristeza profunda, peligro) sugerile con cariño hablar con un adulto de confianza.";
+function textoDeRespuesta(resp){
+ if(typeof resp==="string")return resp;
+ const c=resp&&resp.message&&resp.message.content;
+ if(typeof c==="string")return c;
+ if(Array.isArray(c))return c.map(x=>x.text||"").join(" ");
+ if(resp&&resp.text)return resp.text;
+ return ""}
+function limpiarParaVoz(t){
+ t=String(t||"").replace(/```[\s\S]*?```/g," ").replace(/[*_#`>]/g,"").replace(/^\s*[-•]\s+/gm,"").replace(/\s+/g," ").trim();
+ if(t.length>500){const cut=t.slice(0,500),i=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf("? "),cut.lastIndexOf("! "));t=i>150?cut.slice(0,i+1):cut}
+ return t}
+async function preguntarIA(texto,fallback){
+ if(!iaLista()){fallback&&fallback();return}
+ try{
+  historialIA.push({role:"user",content:texto});historialIA=historialIA.slice(-12);
+  const resp=await puter.ai.chat([{role:"system",content:PERSONA},...historialIA]);
+  const txt=limpiarParaVoz(textoDeRespuesta(resp));
+  if(!txt)throw new Error("respuesta vacía");
+  historialIA.push({role:"assistant",content:txt});
+  decir(txt);
+ }catch(e){
+  console.log("IA:",e);historialIA.pop();
+  fallback?fallback():decir("No pude conectarme con la inteligencia artificial, señor.")}}
+function conversar(t,nt){preguntarIA(t,()=>respuestaFija(nt))}
+/* --- pantalla compartida desde el navegador (versión web) --- */
+let pantallaStream=null,pantallaVideo=null;
+function capturarFrame(){
+ if(!pantallaStream||!pantallaVideo||!pantallaVideo.videoWidth)return null;
+ const v=pantallaVideo,w=Math.min(1280,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);
+ const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(v,0,0,w,h);
+ return c.toDataURL("image/jpeg",0.7)}
+function mostrarBotonPantalla(){
+ if(document.getElementById("btnPantalla")||!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return;
+ const b=document.createElement("button");b.id="btnPantalla";b.textContent="Compartir pantalla";
+ b.style.cssText="position:fixed;left:150px;bottom:14px;z-index:99999;padding:10px 16px;border-radius:20px;border:1px solid #7fdcff;background:#0a2a3acc;color:#bff0ff;font:600 14px system-ui,sans-serif;cursor:pointer";
+ const parar=()=>{try{pantallaStream&&pantallaStream.getTracks().forEach(t=>t.stop())}catch{}pantallaStream=null;pantallaVideo=null;b.textContent="Compartir pantalla"};
+ b.onclick=async()=>{
+  if(pantallaStream){parar();decir("Dejé de ver su pantalla, señor.");return}
+  try{
+   pantallaStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+   pantallaVideo=document.createElement("video");pantallaVideo.muted=true;pantallaVideo.srcObject=pantallaStream;await pantallaVideo.play();
+   pantallaStream.getVideoTracks()[0].onended=parar;
+   b.textContent="Dejar de compartir";
+   decir("Listo, señor. Puedo ver lo que me comparte cuando me lo pida.");
+  }catch(e){pantallaStream=null;pantallaVideo=null;decir("No se compartió la pantalla, señor.")}};
+ document.body.appendChild(b)}
+window.addEventListener("load",()=>setTimeout(()=>{if(MODO_WEB)mostrarBotonPantalla()},1800));
+/* --- ver la pantalla (solo cuando se lo pedís) --- */
+async function mirarPantalla(pedido){
+ if(!iaLista()){decir("Para eso necesito la inteligencia artificial conectada, señor. Toque el botón Conectar IA.");mostrarBotonPuter();return}
+ decirVar(["Mirando su pantalla, señor.","Un segundo, señor. Echo un vistazo."]);
+ let imagen=null;
+ if(MODO_WEB){imagen=capturarFrame();if(!imagen){decir("Primero toque el botón Compartir pantalla, señor.");mostrarBotonPantalla();return}}
+ else{const r=await puente("pantalla");if(!r){sinPuente();return}if(!r.ok||!r.imagen){decir("No pude capturar la pantalla, señor.");return}imagen=r.imagen}
+ const p=PERSONA+" Te paso una captura de la pantalla de su computadora. Respondé en español, breve, a lo que te pide. No repitas contraseñas ni datos privados que veas. Pedido: "+pedido;
+ let resp;
+ try{resp=await puter.ai.chat(p,imagen)}
+ catch(e1){try{resp=await puter.ai.chat([{role:"user",content:[{type:"text",text:p},{type:"image_url",image_url:{url:imagen}}]}])}
+  catch(e2){console.log("Pantalla IA:",e1,e2);decir("No pude analizar la imagen, señor.");return}}
+ const txt=limpiarParaVoz(textoDeRespuesta(resp));
+ decir(txt||"No logré entender la imagen, señor.")}
+/* --- tareas: la IA elige qué programas abrir y Jarvis pide confirmación --- */
+const PASO_PROGRAMAS=PROGRAMAS_PC.map(x=>x[1]);
+function validarPlan(o){
+ if(!o||!Array.isArray(o.pasos)||!o.pasos.length||o.pasos.length>10)return null;
+ const out=[];
+ for(const s of o.pasos){
+  if(!s||typeof s!=="object")return null;
+  if(s.a==="abrir"&&PASO_PROGRAMAS.includes(s.p))out.push({a:"abrir",p:s.p});
+  else if(s.a==="esperar"&&Number(s.s)>=0)out.push({a:"esperar",s:Math.min(10,Number(s.s))});
+  else return null}
+ return out}
+async function planificarTarea(pedido){
+ if(MODO_WEB){decir("Eso solo funciona en la versión de la computadora con el puente, señor.");return}
+ if(!iaLista()){decir("Para encargarme de tareas necesito la inteligencia artificial conectada, señor. Toque el botón Conectar IA.");mostrarBotonPuter();return}
+ decir("Déjeme pensarlo, señor.");
+ const p="Convertí el pedido en un plan para una computadora Windows. Lo único que se puede hacer es abrir programas. Respondé SOLO un JSON, sin texto extra ni ``` : {\"resumen\":\"frase corta en español que dice qué vas a hacer\",\"pasos\":[...]}. Cada paso es uno de: {\"a\":\"abrir\",\"p\":\"<programa>\"} con programas permitidos: "+PASO_PROGRAMAS.join(", ")+"; {\"a\":\"esperar\",\"s\":2}. Máximo 10 pasos. Si el pedido no se puede resolver solo abriendo esos programas, respondé {\"resumen\":\"\",\"pasos\":[],\"motivo\":\"explicación corta en español\"}. Pedido: "+pedido;
+ try{
+  const resp=await puter.ai.chat(p);
+  const raw=textoDeRespuesta(resp),m=raw.match(/\{[\s\S]*\}/);
+  const o=m?JSON.parse(m[0]):null,plan=validarPlan(o);
+  if(!plan){decir(limpiarParaVoz(o&&o.motivo)||"No pude armar un plan seguro para eso, señor.");return}
+  tareaPendiente=plan;awakeUntil=Date.now()+25000;
+  decir((o.resumen||"Tengo un plan listo")+". ¿Lo hago, señor?");
+ }catch(e){console.log("Plan:",e);decir("No logré armar el plan, señor.")}}
+async function ejecutarPlan(plan){
+ decir("Manos a la obra, señor.");await _dormir(2200);
+ for(const s of plan){
+  if(s.a==="esperar"){await _dormir(s.s*1000);continue}
+  const r=await puente("abrir",s.p);
+  if(!r){decir("Perdí el puente con la computadora, señor. Me detengo.");return}
+  if(!r.ok){decir("Uno de los pasos falló, señor. Me detengo.");return}
+  await _dormir(800)}
+ decir("Listo, señor. Tarea terminada.")}
+/* ====== MODO BUENAS NOCHES ====== */
+const FRASES_BUENAS_NOCHES=["Que descanse, señor.","Buenas noches, señor. Que duerma bien.","Listo, todo cerrado. Hasta mañana, señor.","A dormir, señor. Nos vemos mañana."];
+function modoBuenasNoches(){
+ if(modoEstudioOn)modoEstudioToggle(false);
+ cerrarTodo();
+ decirVar(FRASES_BUENAS_NOCHES);
+}
+/* ====== QUIZ ORAL ====== */
+function quizGet(){try{return JSON.parse(localStorage.getItem("jarvisQuiz")||"[]")}catch{return[]}}
+function quizSet(a){localStorage.setItem("jarvisQuiz",JSON.stringify(a))}
+let quizEsperando=false,quizActivo=null,quizIdx=0,quizAciertos=0,quizBox=null;
+function quizAgregar(preg,resp){const arr=quizGet();arr.push({p:preg.trim(),r:resp.trim()});quizSet(arr)}
+function quizMostrarPregunta(){
+ const q=quizActivo[quizIdx];
+ if(!quizBox){const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;text-align:center;padding:0 12px";
+  box.innerHTML=`<div id="quizNum" style="opacity:.6;font-size:13px"></div><div id="quizPreg" style="font-size:18px;font-weight:600"></div><div id="quizFb" style="font-size:14px;min-height:20px"></div>`;
+  widget("QUIZ",box,320,220);quizBox=box}
+ quizBox.querySelector("#quizNum").textContent=`Pregunta ${quizIdx+1} de ${quizActivo.length}`;
+ quizBox.querySelector("#quizPreg").textContent=q.p;
+ quizBox.querySelector("#quizFb").textContent="";
+ decir(q.p);quizEsperando=true}
+function quizEmpezar(){
+ const todas=quizGet();
+ if(!todas.length){decir("No tenés preguntas guardadas todavía, señor.");return}
+ quizActivo=[...todas].sort(()=>Math.random()-.5);quizIdx=0;quizAciertos=0;quizBox=null;
+ decir("Empezamos el repaso.");setTimeout(quizMostrarPregunta,1200)}
+function normalizar(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[¿?¡!.,]/g,"").trim()}
+function procesarRespuestaQuiz(t){
+ quizEsperando=false;const q=quizActivo[quizIdx];
+ const ok=normalizar(t).includes(normalizar(q.r))||normalizar(q.r).includes(normalizar(t));
+ if(ok){quizAciertos++;quizBox.querySelector("#quizFb").textContent="✔ Correcto";decir("Correcto.")}
+ else{quizBox.querySelector("#quizFb").textContent=`✘ Era: ${q.r}`;decir("No era, señor. La respuesta era "+q.r)}
+ quizIdx++;
+ if(quizIdx<quizActivo.length)setTimeout(quizMostrarPregunta,1800);
+ else setTimeout(()=>decir(`Terminamos. Acertaste ${quizAciertos} de ${quizActivo.length}, señor.`),1800)}
+/* ====== NOTICIAS ====== */
+async function widgetNoticias(){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;height:100%;gap:6px;overflow:auto";
+ box.innerHTML="<div style=opacity:.6>Buscando titulares…</div>";widget("NOTICIAS",box,340,320);
+ try{const url="https://news.google.com/rss?hl=es-419&gl=AR&ceid=AR:es-419";
+  const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url));
+  const xml=new DOMParser().parseFromString(await r.text(),"text/xml");
+  const items=[...xml.querySelectorAll("item")].slice(0,8).map(it=>it.querySelector("title")?.textContent||"");
+  if(!items.length)throw 0;
+  box.innerHTML=items.map(t=>`<div style="background:#ffffff14;border-radius:8px;padding:8px 10px;font-size:13px">${t}</div>`).join("");
+  decir("Acá tiene los titulares de hoy, señor.")}
+ catch(e){box.innerHTML="<div style=opacity:.6>No pude traer las noticias ahora.</div>";decir("No pude traer las noticias, señor.")}}
+
+function widgetHora(){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:6px;text-align:center";
+ const reloj=document.createElement("div");reloj.style.cssText="font-size:40px;font-weight:700;letter-spacing:2px";
+ const fecha=document.createElement("div");fecha.style.cssText="opacity:.75;font-size:13px;text-transform:capitalize";
+ const clima=document.createElement("div");clima.style.cssText="margin-top:10px;font-size:15px";clima.textContent="Buscando el clima…";
+ box.append(reloj,fecha,clima);
+ const W=widget("HORA Y CLIMA",box,280,220);
+ function tick(){const n=new Date();reloj.textContent=n.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  fecha.textContent=n.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}
+ tick();const iv=setInterval(tick,30000);
+ const obs=new MutationObserver(()=>{if(!document.body.contains(W)){clearInterval(iv);obs.disconnect()}});obs.observe(document.body,{childList:true});
+ const emoji=c=>c===0?"☀️":[1,2,3].includes(c)?"🌤️":[45,48].includes(c)?"🌫️":[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c)?"🌧️":[71,73,75,77,85,86].includes(c)?"❄️":[95,96,99].includes(c)?"⛈️":"🌡️";
+ navigator.geolocation?navigator.geolocation.getCurrentPosition(async p=>{
+   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true`);
+    const j=await r.json();const cw=j.current_weather;
+    clima.innerHTML=`${emoji(cw.weathercode)} ${Math.round(cw.temperature)}°C`;
+   }catch{clima.textContent="No pude obtener el clima."}
+ },()=>{clima.textContent="Activá la ubicación para ver el clima."}):(clima.textContent="Tu navegador no da ubicación.")}
+function widgetWiki(q){
+ const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;gap:8px;height:100%";
+ const fila=document.createElement("div");fila.style.cssText="display:flex;gap:6px";
+ const inp=document.createElement("input");inp.placeholder="Buscar en Wikipedia…";inp.style.cssText="flex:1;padding:8px;border-radius:8px;border:1px solid #37b6ff;background:#0a2238;color:#dff4ff";
+ const go=document.createElement("button");go.textContent="Buscar";fila.append(inp,go);
+ const out=document.createElement("div");out.style.cssText="flex:1;overflow:auto";box.append(fila,out);
+ const W=widget("WIKIPEDIA",box,400,440);
+ const api="https://es.wikipedia.org/";
+ async function ver(t){out.innerHTML="Cargando…";
+  try{const r=await fetch(`${api}api/rest_v1/page/summary/${encodeURIComponent(t)}`);if(!r.ok)throw 0;const j=await r.json();
+   out.innerHTML=`${j.thumbnail?`<img src="${j.thumbnail.source}" style="width:100%;height:auto;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:8px">`:""}<h3 style="margin:4px 0">${j.title}</h3><p style="margin:0 0 8px">${j.extract}</p>`;
+   const v=document.createElement("button");v.textContent="← Volver";v.onclick=()=>buscar(inp.value||t);
+   const a=document.createElement("button");a.textContent="Abrir en Wikipedia";a.style.marginLeft="6px";a.onclick=()=>window.open(j.content_urls.desktop.page,"_blank");
+   out.append(v,a);decir(j.extract.split(". ")[0]+".")}
+  catch{out.textContent="No pude cargar esa página."}}
+ async function buscar(t){if(!t){out.innerHTML="Escribí o decime qué buscar.";return}inp.value=t;out.innerHTML="Buscando…";
+  try{const r=await fetch(`${api}w/api.php?action=query&list=search&srsearch=${encodeURIComponent(t)}&srlimit=6&format=json&origin=*`);const j=await r.json();
+   const res=j.query.search;out.innerHTML="";if(!res.length){out.textContent="Sin resultados.";return}
+   res.forEach(x=>{const b=document.createElement("button");b.textContent=x.title;b.style.cssText="display:block;width:100%;text-align:left;margin-bottom:6px";b.onclick=()=>ver(x.title);out.appendChild(b)})}
+  catch{out.textContent="No pude conectar con Wikipedia."}}
+ go.onclick=()=>buscar(inp.value.trim());inp.onkeydown=e=>{if(e.key==="Enter")go.click()};
+ if(q)buscar(q);else out.innerHTML="Decime qué buscar, por ejemplo: «Jarvis, busca sistema solar en Wikipedia».";
+ return W}
+
+/* ====== ALEXA (Voice Monkey v3) ====== */
+const quitar=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+async function alexa(a){const c=CONFIG.alexa;
+ if(!c.token||/PEGAR/.test(c.token)||/PEGAR/.test(a.device)){decir("Falta configurar Alexa, señor.");return}
+ const u=`https://api-v3.voicemonkey.io/trigger?token=${encodeURIComponent(c.token)}&device=${encodeURIComponent(a.device)}`;
+ try{const r=await fetch(u);decir(r.ok?"Hecho, señor.":"Alexa rechazó la orden, señor.")}
+ catch{try{await fetch(u,{mode:"no-cors"});decirVar(["Hecho, señor.","Listo, señor.","Ya está, señor.","Como ordene, señor."])}catch{decir("No pude contactar a Alexa, señor.")}}}
+function widgetCasa(){const d=document.createElement("div");d.style.cssText="display:flex;flex-direction:column;gap:8px";
+ const bt=[];(CONFIG.alexa.dispositivos||[]).forEach(x=>{bt.push({nombre:x.nombre+" · encender",device:x.encender},{nombre:x.nombre+" · apagar",device:x.apagar})});
+ bt.push(...(CONFIG.alexa.acciones||[]));
+ bt.forEach(a=>{const b=document.createElement("button");b.textContent=a.nombre;b.onclick=()=>alexa(a);d.appendChild(b)});
+ widget("CASA · ALEXA",d,300,70+46*bt.length)}
+
+/* ====== COMANDOS ====== */
+const abrir=u=>window.open(u,"_blank");
+async function wiki(q){try{const r=await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
+ if(!r.ok)throw 0;const j=await r.json();widget(j.title.toUpperCase(),`<p>${j.extract}</p>`,380,280);decir(j.extract.split(". ")[0]+".")}
+ catch{decir("No encontré información, señor. Abro una búsqueda.");abrir("https://www.google.com/search?q="+encodeURIComponent(q))}}
+function comando(t){
+ t=t.toLowerCase().replace(/[¿?¡!.,]/g,"").trim();if(!t)return;
+ // separar varias órdenes dichas juntas ("abrí spotify y abrí wikipedia")
+ const partes=t.split(/\s+(?:y tambi[eé]n|y adem[aá]s|y despu[eé]s|y luego|,?\s*y)\s+(?=abr[ií]|pon[eé]|cerr[aá]|busc|apaga|enciende|prende|activa|desactiva|muestra|reproduce|investiga|googlea|revisa)/);
+ if(partes.length>1){partes.forEach((p,i)=>setTimeout(()=>ejecutarComando(p.trim()),i*1400));return}
+ ejecutarComando(t)}
+function ejecutarComando(t){
+ if(!t)return;let m;
+ const nt=quitar(t),ds=CONFIG.alexa.dispositivos||[];
+ if(tareaPendiente){const plan=tareaPendiente;tareaPendiente=null;
+  if(/\b(si|dale|hacelo|hace|hazlo|adelante|confirmo|ok|okey|bueno|metele)\b/.test(nt)){ejecutarPlan(plan);return}
+  if(/\b(no|cancela|cancelar|para|pare|deja|olvidalo)\b/.test(nt)){decir("Cancelado, señor.");return}}
+ if(/\b(mira|mirame|fijate|revisa|lee|leeme|describi|describime|analiza|explicame|ayudame con|resolve|resolveme)\b.*\bpantalla\b|que (hay|tengo|veo|ves|estoy viendo|estas viendo)( en| en mi| en la)? (mi )?pantalla/.test(nt)){mirarPantalla(t);return}
+ if((m=nt.match(/^(?:encargate de|encargate que|encargate)\s+(.+)$/))){planificarTarea(t.slice(t.length-m[1].length));return}
+ if(whatsappComando(t,nt))return;
+ if(pcComando(t,nt))return;
+ const on=/\b(enciende|enciendela|enciendelo|encender|prende|prendela|prendelo|prender|activa|activala|activalo)\b/.test(nt),off=/\b(apaga|apagala|apagalo|apagar|desactiva|desactivala|desactivalo)\b/.test(nt);
+ if((on||off)&&ds.length){const d=ds.find(x=>x.alias.some(w=>nt.includes(quitar(w))))||(/\b(la|lo|las|los)\b|ala\b|alo\b/.test(nt)||ds.length===1?window._ultimo||ds[0]:null);
+   if(d){window._ultimo=d;alexa({device:on?d.encender:d.apagar});return}}
+ const ac=(CONFIG.alexa.acciones||[]).find(a=>a.frases.some(f=>nt.includes(quitar(f))));
+ if(ac){alexa(ac);return}
+ if(/\b(casa|dispositivos|domotica)\b/.test(nt)){decir("Panel de la casa.");widgetCasa();return}
+ if(/\b(hora|reloj|clima|temperatura|tiempo)\b/.test(nt)){decirVar(["Acá tiene, señor.","Aquí está, señor."]);widgetHora();return}
+ if(/resumen del dia|resumen de hoy/.test(nt)){decir("Acá tiene el resumen, señor.");widgetHora();widgetClassroom();const _notas=notasGet();if(_notas.length)widgetNotas();const _pend=listaGet().filter(it=>!it.hecho);if(_pend.length)widgetLista();return}
+ if(/(anota|anotá|agrega(r)? nota|recordame|recuerdame)\b/.test(nt)){const n=t.replace(/^(anota|anotá|agrega(r)? nota|recordame|recuerdame)\s*(que|:)?\s*/,"");agregarNota(n);decirVar(["Anotado, señor.","Listo, lo anoté.","Guardado, señor."]);widgetNotas();return}
+ if(/(tilda|tildá|marca|marcá|complet[ae]|termin[ae])\s*(la tarea|el item|de la lista)?\s*(que|:)?\s*/.test(nt)&&/(tilda|tildá|marca|marcá)/.test(nt)){const n=t.replace(/^(tilda|tildá|marca|marcá)\s*(la tarea|el item|de la lista)?\s*(que|:)?\s*/,"");const ok=tildarItemLista(n);decir(ok?"Hecho, señor.":"No encontré eso en la lista.");widgetLista();return}
+ if(/(agrega(r)?|anota|anotá|pone|poné)\s*(a la lista|en la lista)/.test(nt)){const n=t.replace(/^(agrega(r)?|anota|anotá|pone|poné)\s*(a la lista|en la lista)\s*(que|:)?\s*/,"");agregarItemLista(n);decirVar(["Agregado a la lista, señor.","Listo, lo sumé a la lista."]);widgetLista();return}
+ if(/\b(mi lista|ver lista|la lista|lista de tareas)\b/.test(nt)){decir("Acá tiene su lista, señor.");widgetLista();return}
+ if(/buenas noches/.test(nt)){modoBuenasNoches();return}
+ if(/estoy en casa|llegue a casa|llegué a casa/.test(nt)){decirVar(["Bienvenido a casa, señor.","Qué bueno tenerlo de vuelta, señor."]);abrirSpotify();return}
+ if(/\b(mis notas|ver notas|notas|recordatorios)\b/.test(nt)){decir("Acá están sus notas.");widgetNotas();return}
+ if(/\b(timer|temporizador|alarma|avisame en|poné un timer|pone un timer)\b/.test(nt)){const seg=parsearMinutos(nt);decirVar(["Timer puesto, señor.","Temporizador en marcha, señor."]);widgetTimer(seg);return}
+ if((m=nt.match(/como se dice\s+(.+?)\s+en\s+(ingles|frances|portugues|italiano|aleman|english)/))){decir("Traduciendo.");widgetTraductor(m[1],m[2]);return}
+ if(/\b(cuanto es|cuanto son|calcula|calculame|calcula)\b/.test(nt)){const r=calcularTexto(t);if(r!==null){widgetCalculadora(t,r);decir("El resultado es "+r+", señor.")}else decir("No pude calcular eso, señor.");return}
+ if(/(activa|activá|pone|poné|entra a?|entrá a?)?\s*modo estudio\b/.test(nt)&&!/desactiv|sali|salí|termina/.test(nt)){modoEstudioToggle(true);return}
+ if(/(desactiva|desactivá|sali|salí|termina|apaga)\s*(el)?\s*modo estudio\b/.test(nt)){modoEstudioToggle(false);return}
+ if((m=t.match(/agreg(?:a|á|ar)\s*pregunta\s+(.+?)\s+respuesta\s+(.+)/i))){quizAgregar(m[1],m[2]);decirVar(["Pregunta guardada, señor.","Listo, la agregué al repaso."]);return}
+ if(/(toma(me)?|hace(me)?|empeza(r)?|arranca)\s*(el)?\s*quiz/.test(nt)){quizEmpezar();return}
+ if(/borra(r)?\s*(el)?\s*quiz|vacia(r)?\s*(el)?\s*quiz/.test(nt)){quizSet([]);decir("Borré todo el quiz, señor.");return}
+ if(/\bnoticias?\b/.test(nt)){widgetNoticias();return}
+ if(/gmail|correo|correos|mail\b/.test(nt)){decir("Revisando tu Gmail.");widgetGmail();return}
+ if(/classroom|tareas|clases/.test(nt)){decir("Revisando Classroom.");widgetClassroom();return}
+ if(/wikipedia/.test(nt)){const q1=nt.match(/(?:busca|buscar|investiga|dime)\s+(.+?)\s+en wikipedia/),q2=nt.match(/wikipedia\s+(?:sobre|de|acerca de|con)\s+(.+)/);
+   decir("Abriendo Wikipedia.");widgetWiki((q1&&q1[1])||(q2&&q2[1])||"");return}
+ if(/spotify|m[uú]sica/.test(t)){const c=t.match(/(?:pon|reproduce|busca)\s+(.+?)(?:\s+en spotify)?$/);
+   if(c&&!/^spotify$/.test(c[1])){decir("Buscando en Spotify.");abrir("https://open.spotify.com/search/"+encodeURIComponent(c[1]))}else{decir("Abriendo Spotify.");abrirSpotify()}}
+ else if((m=t.match(/busca(?:r)?\s+(.+?)\s+en youtube/))||(m=t.match(/youtube\s+(.+)/))&&!/^abre/.test(t)){decir("Buscando en YouTube.");abrir("https://www.youtube.com/results?search_query="+encodeURIComponent(m[1]))}
+ else if(/youtube/.test(t)){decir("Abriendo YouTube.");abrir("https://www.youtube.com")}
+ else if((m=t.match(/(?:qu[eé] es|qui[eé]n es|qui[eé]n fue|cu[eé]ntame sobre|dime sobre)\s+(.+)/))){wiki(m[1])}
+ else if((m=t.match(/(?:busca(?:r)?|googlea|investiga)\s+(.+)/))){decir("Buscando.");abrir("https://www.google.com/search?q="+encodeURIComponent(m[1]))}
+ else if(/google/.test(t)){decir("Abriendo Google.");abrir("https://www.google.com")}
+ else if(/archivo|abrir? (un )?documento/.test(t)){decir("Seleccione el archivo, señor.");widgetArchivos()}
+ else if(/agranda|m[aá]s grande|aumenta|achica|m[aá]s peque|reduce/.test(t)){const f=/agranda|grande|aumenta/.test(t)?1.35:.74;
+   const ws=[...document.querySelectorAll(".w")],w=/bola|orbe|esfera/.test(t)?null:ws.at(-1);
+   if(w){const r=w.getBoundingClientRect();w.style.width=Math.max(160,r.width*f)+"px";w.style.height=Math.max(110,r.height*f)+"px"}else{os=Math.max(80,Math.min(600,os*f));posOrb()}decir("Listo.")}
+ else if(/suelta|soltar/.test(t)){releaseGrab(0);releaseGrab(1);decir("Soltado.")}
+ else if(/olvida mi cara|reconoceme|re conoceme|escanea(me)? de nuevo/.test(nt)){localStorage.removeItem("jarvisFace");caraEscaneada=false;decir("Listo, te escaneo de nuevo.");iniciarReconocimientoFacial()}
+ else if(/cierra|cerrar/.test(t)){if(/todo|todos|todas/.test(t))cerrarTodo();else{const ws=[...document.querySelectorAll(".w")];ws.at(-1)?.remove();decir("Hecho.")}}
+ else if(/desaparece|gu[aá]rdate|ocúltate/.test(t)){orbOn=false;orb.style.display="none";decir("A sus órdenes.")}
+ else conversar(t,nt)}
+
+/* ====== VOZ (entrada) ====== */
+function escuchar(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("hud").textContent="Usá Chrome para el reconocimiento de voz";return}
+ const r=new SR();r.lang="es-AR";r.continuous=true;r.interimResults=false;
+ let pendTxt="",pendTimer=null,pendFn=null;
+ const ESPERA_FRASE=1000; /* ms de silencio antes de ejecutar: deja terminar la oración */
+ function encolar(txt,fn){pendTxt+=(pendTxt?" ":"")+txt.trim();pendFn=fn;clearTimeout(pendTimer);
+  pendTimer=setTimeout(()=>{const x=pendTxt;const f=pendFn;pendTxt="";pendFn=null;if(x)f(x)},ESPERA_FRASE)}
+ r.onresult=e=>{if(jarvisHablando||speechSynthesis.speaking||Date.now()<hablandoHasta)return;
+  const t=e.results[e.results.length-1][0].transcript.toLowerCase();
+  {const q=quitar(t).trim();if(q.length>=10&&quitar(ultimoDicho).includes(q))return} /* era el eco de mi propia voz */
+  if(quizEsperando){encolar(t,procesarRespuestaQuiz);return}
+  const i=t.indexOf(CONFIG.wake);
+  if(i>=0){awakeUntil=Date.now()+14000;showOrb();let saludoNuevo=false;if(!window._saludado){window._saludado=true;saludoNuevo=true;decir(CONFIG.saludo)}else{decir("Sí.")}const resto=t.slice(i+CONFIG.wake.length);
+   if(resto.trim().length>2)encolar(resto,comando)}
+  else if(Date.now()<awakeUntil){awakeUntil=Date.now()+14000;encolar(t,comando)}};
+ r.onerror=e=>{if(e.error==="not-allowed")$("hud").textContent="Micrófono bloqueado: abrí el archivo desde tu PC y permitilo en el candado de la barra."};
+ r.onend=()=>setTimeout(()=>{if(jarvisHablando||speechSynthesis.speaking)return;try{r.start()}catch{}},300);recog=r;r.start()}
+
+/* ====== ORBE + GESTOS ====== */
+let ox=innerWidth/2,oy=innerHeight/2,os=170,orz=0;
+function posOrb(){orb.style.width=orb.style.height=os+"px";orb.style.transform=`translate(${ox-os/2}px,${oy-os/2}px) rotate(${orz}deg)`}
+function showOrb(){if(orbOn)return;orbOn=true;orb.style.display="flex";posOrb()}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function toScreen(p){const vw=v.videoWidth,vh=v.videoHeight,s=Math.max(innerWidth/vw,innerHeight/vh);
+ return{x:innerWidth/2+((1-p.x)*vw-vw/2)*s,y:innerHeight/2+(p.y*vh-vh/2)*s}}
+const grabs=[null,null],szs=[0,0],pst=[null,null];let lastTap=null;let wasTwo=false;let clasp=0,lastClasp=0,rs=null;
+const openPos=[null,null];let swipeCd=0;
+/* ====== RECONOCIMIENTO FACIAL (solo la primera vez por sesión) ====== */
+let caraEscaneada=false,modelosFaceOk=false,cargandoFace=false;
+const FACE_MODEL_URL="https://justadudewhohacks.github.io/face-api.js/models";
+async function cargarModelosFace(){
+ if(modelosFaceOk||cargandoFace||!window.faceapi)return;cargandoFace=true;
+ try{await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)]);modelosFaceOk=true}
+ catch(e){console.warn("No se pudieron cargar los modelos de reconocimiento facial",e)}
+ cargandoFace=false}
+let scanBoxEl=null,faceLoopOn=false;
+function scanBox(){if(!scanBoxEl){scanBoxEl=document.createElement("div");scanBoxEl.id="scanbox";document.body.appendChild(scanBoxEl)}return scanBoxEl}
+async function intentoEscaneo(){
+ const box=scanBox();box.style.display="block";
+ const fin=Date.now()+2600;let mejor=null;
+ while(Date.now()<fin){
+  try{const det=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224})).withFaceLandmarks().withFaceDescriptor();
+   if(det){mejor=det;const vw=v.videoWidth,vh=v.videoHeight,bx=det.detection.box;
+    const tl=toScreen({x:bx.x/vw,y:bx.y/vh}),br=toScreen({x:(bx.x+bx.width)/vw,y:(bx.y+bx.height)/vh});
+    const l=Math.min(tl.x,br.x),r=Math.max(tl.x,br.x),t=Math.min(tl.y,br.y),bt=Math.max(tl.y,br.y);
+    Object.assign(box.style,{left:l+"px",top:t+"px",width:(r-l)+"px",height:(bt-t)+"px"})}
+  }catch(e){}
+  await new Promise(r=>setTimeout(r,160))}
+ box.style.display="none";
+ if(!mejor)return false;
+ caraEscaneada=true;
+ const guardado=localStorage.getItem("jarvisFace");
+ if(!guardado){localStorage.setItem("jarvisFace",JSON.stringify(Array.from(mejor.descriptor)));decir("Hola, señor. ¿En qué lo puedo ayudar hoy?");return true}
+ const ref=new Float32Array(JSON.parse(guardado));
+ if(faceapi.euclideanDistance(ref,mejor.descriptor)<0.55)decir("Hola, señor. ¿En qué lo puedo ayudar hoy?");
+ return true}
+async function iniciarReconocimientoFacial(){
+ if(faceLoopOn||caraEscaneada)return;faceLoopOn=true;
+ await cargarModelosFace();
+ if(!modelosFaceOk){faceLoopOn=false;return}
+ while(!caraEscaneada){const ok=await intentoEscaneo();if(ok)break;await new Promise(r=>setTimeout(r,1200))}
+ faceLoopOn=false}
+
+function cerrarTodo(dir=1){const ws=[...document.querySelectorAll(".w")];if(!ws.length)return;
+ ws.forEach(w=>{w.style.transition="left .35s ease-in, opacity .35s ease-in";w.style.left=(w.offsetLeft+dir*1400)+"px";w.style.opacity="0"});
+ setTimeout(()=>ws.forEach(w=>w.remove()),360);decir("Listo, señor.")}
+function objetoEn(p){const ws=[...document.querySelectorAll(".w")].reverse();
+ for(const w of ws){const r=w.getBoundingClientRect();if(p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom)return{el:w,type:"w"}}
+ if(orbOn&&Math.hypot(p.x-ox,p.y-oy)<os/2+20)return{type:"orb"};return null}
+function onHands(res){const H=res.multiHandLandmarks||[];
+ // juntar manos
+ if(H.length===2){const d=dist(H[0][9],H[1][9]),sz=(dist(H[0][0],H[0][9])+dist(H[1][0],H[1][9]))/2;
+  if(d<sz*1.1){if(++clasp>6&&Date.now()-lastClasp>2000&&!orbOn){lastClasp=Date.now();const p=toScreen({x:(H[0][9].x+H[1][9].x)/2,y:(H[0][9].y+H[1][9].y)/2});ox=p.x;oy=p.y;showOrb()}}else clasp=0}else clasp=0;
+ // pinza
+ const pin=[],dp=[],hnd=[null,null];
+ for(let i=0;i<2;i++){const h=H[i],dot=$("d"+i);if(!h){dot.style.display="none";pst[i]=null;releaseGrab(i);continue}
+  const sz=dist(h[0],h[9]),abierta=[[8,6],[12,10],[16,14],[20,18]].every(([t,q])=>dist(h[0],h[t])>dist(h[0],h[q])*1.2),pinching=!abierta&&dist(h[4],h[8])<sz*(grabs[i]?.42:.33),p=toScreen({x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2});hnd[i]=h;
+  if(pinching&&!pst[i])pst[i]={t:Date.now(),x:p.x,y:p.y,m:0};
+  if(pinching&&pst[i])pst[i].m=Math.max(pst[i].m,Math.hypot(p.x-pst[i].x,p.y-pst[i].y));
+  if(!pinching&&pst[i]){const q=pst[i];pst[i]=null;if(Date.now()-q.t<450&&q.m<60)tap(q.x,q.y)}
+  dp[i]=p;  dot.style.display="block";dot.style.left=p.x+"px";dot.style.top=p.y+"px";dot.style.background=pinching?"#37b6ff":"#fff8";
+  if(abierta){if(!openPos[i])openPos[i]={t:Date.now(),x:p.x,y:p.y};
+   const dt=Date.now()-openPos[i].t,ddx=p.x-openPos[i].x;
+   if(dt<400&&Math.abs(ddx)>130&&Date.now()>swipeCd){swipeCd=Date.now()+1500;cerrarTodo(ddx>0?1:-1);openPos[i]={t:Date.now(),x:p.x,y:p.y}}
+   else if(dt>400)openPos[i]={t:Date.now(),x:p.x,y:p.y}}else openPos[i]=null;
+  if(pinching){pin[i]=p;
+   szs[i]=sz;
+   if(!grabs[i]){const o=objetoEn(p);if(o){grabs[i]={...o,dx:0,dy:0};rebase(grabs[i],p,sz,h);
+     if(o.type==="w")o.el.style.zIndex=++z,o.el.classList.add("hold")}}}
+  else releaseGrab(i)}
+ document.querySelectorAll(".hot").forEach(e=>e.classList.remove("hot"));
+ dp.forEach(p=>{const n=p&&cercano(p.x,p.y);if(n)n.classList.add("hot")});
+ // dos pinzas = separar/juntar manos; una pinza = mover y acercar/alejar la mano para agrandar
+ if(pin[0]&&pin[1]&&(grabs[0]||grabs[1])){const g=grabs[0]||grabs[1],d=Math.hypot(pin[0].x-pin[1].x,pin[0].y-pin[1].y);
+  if(!rs||rs.g!==g){const r=g.type==="w"?g.el.getBoundingClientRect():null;rs={g,d,w:r?r.width:os,h:r?r.height:os}}
+  const k=d/rs.d;wasTwo=true;if(g.type==="w"){g.el.style.width=Math.max(160,rs.w*k)+"px";g.el.style.height=Math.max(110,rs.h*k)+"px"}else{os=Math.max(80,Math.min(600,rs.w*k));posOrb()}}
+ else{rs=null;for(let i=0;i<2;i++){const g=grabs[i];if(!g||!pin[i])continue;
+  if(wasTwo)rebase(g,pin[i],szs[i],hnd[i]);
+  g.k=1; // una mano solo mueve; agrandar es con dos manos, voz o rueda
+  const rz=(g.rz0||0)+(hnd[i]?(angMano(hnd[i])-g.ang0)*57.2958:0);if(g.type==="w")g.el._rz=rz;else orz=rz;
+  if(g.type==="w"){const w=Math.max(160,g.bw*g.k),h=Math.max(110,g.bh*g.k),nl=pin[i].x-g.dx*g.k,nt=pin[i].y-g.dy*g.k;
+   Object.assign(g.el.style,{width:w+"px",height:h+"px",left:nl+"px",top:nt+"px"});
+   g.el.style.transform=`rotateZ(${rz}deg)`}
+  else{os=Math.max(80,Math.min(600,g.bw*g.k));ox=pin[i].x-g.dx*g.k;oy=pin[i].y-g.dy*g.k;posOrb()}}
+  wasTwo=false}}
+function angMano(h){const a=toScreen(h[0]),b=toScreen(h[9]);return Math.atan2(b.y-a.y,b.x-a.x)}
+function rebase(g,p,sz,h){g.sz0=sz;g.k=1;g.ang0=h?angMano(h):0;g.rz0=g.type==="w"?((g.el&&g.el._rz)||0):orz;
+ if(g.type==="w"){const r=g.el.getBoundingClientRect();g.bw=r.width;g.bh=r.height;g.dx=p.x-r.left;g.dy=p.y-r.top}
+ else{g.bw=os;g.dx=p.x-ox;g.dy=p.y-oy}}
+function cercano(x,y){let best=null,bd=70;
+ document.querySelectorAll(".t b,.w button,.w a[href],.w input:not([hidden]),.w summary,.w video,.w audio,.w [role=button]").forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;const d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));if(d<bd){bd=d;best=b}});return best}
+function tap(x,y){const n=Date.now();
+ if(lastTap&&n-lastTap.t<900&&Math.hypot(x-lastTap.x,y-lastTap.y)<120){lastTap=null;clic(x,y)}else lastTap={t:n,x,y}}
+function clic(x,y){const f=document.createElement("div");f.className="ping";f.style.left=x+"px";f.style.top=y+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),600);
+ let e=document.elementFromPoint(x,y);
+ if(e&&e.closest("#orb")){awakeUntil=Date.now()+10000;decirVar(["Sí, señor. Lo escucho.","Diga, señor.","Lo escucho, señor."]);return}
+ const n=cercano(x,y);if(n){if(/^(VIDEO|AUDIO)$/.test(n.tagName))n.paused?n.play():n.pause();else n.click();return}
+ if(!e)return;
+ e=e.closest("button,a,input,video,audio,.t b")||e;e.click&&e.click()}
+function releaseGrab(i){const g=grabs[i];if(g&&g.type==="w"&&g.el){g.el.classList.remove("hold");g.el.style.transition="transform .4s";g.el.style.transform="rotateZ(0)";g.el._rz=0;setTimeout(()=>g.el.style.transition="",400)}
+ if(g&&g.type==="orb"){orz=0;posOrb()}
+ grabs[i]=null;rs=null}
+
+addEventListener("wheel",e=>{const o=objetoEn({x:e.clientX,y:e.clientY});if(!o)return;const f=e.deltaY<0?1.08:.93;
+ if(o.type==="w"){const r=o.el.getBoundingClientRect();o.el.style.width=Math.max(160,r.width*f)+"px";o.el.style.height=Math.max(110,r.height*f)+"px"}else{os=Math.max(80,Math.min(600,os*f));posOrb()}},{passive:true});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>{e.preventDefault();if(!window._mostrar)widgetArchivos();window._mostrar(e.dataTransfer.files)});
+/* ====== ARRANQUE ====== */
+$("go").onclick=async()=>{
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:true});v.srcObject=s;await v.play()}
+ catch(e){alert("No pude acceder a cámara/micrófono: "+e.message);return}
+ $("start").remove();elegirVoz();escuchar();iniciarReconocimientoFacial();
+ const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+ hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});
+ hands.onResults(onHands);
+ const loop=async()=>{if(v.readyState>=2)await hands.send({image:v});requestAnimationFrame(loop)};loop()}
+</script></body></html>
